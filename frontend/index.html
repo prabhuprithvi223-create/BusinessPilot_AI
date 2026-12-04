@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BusinessPilot AI | Business Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <div class="app-container">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">B</div>
+                <div>
+                    <h2>BusinessPilot</h2>
+                    <span>AI BUSINESS ASSISTANT</span>
+                </div>
+            </div>
+
+            <div class="sidebar-label">MAIN MENU</div>
+
+            <nav class="navigation">
+                <a href="#dashboard" class="nav-link active">▦ <span>Dashboard</span></a>
+                <a href="#products" class="nav-link">▣ <span>Products</span></a>
+                <a href="#inventory" class="nav-link">◫ <span>Inventory</span></a>
+                <a href="#customers" class="nav-link">♙ <span>Customers</span></a>
+                <a href="#enquiries" class="nav-link">✉ <span>Enquiries</span></a>
+                <a href="#quotations" class="nav-link">▤ <span>Quotations</span></a>
+                <a href="#orders" class="nav-link">▧ <span>Orders</span></a>
+                <a href="#payments" class="nav-link">₹ <span>Payments</span></a>
+            </nav>
+
+            <div class="sidebar-label">MANAGEMENT</div>
+
+            <nav class="navigation">
+                <a href="#approvals" class="nav-link">✓ <span>Owner Approvals</span></a>
+                <a href="#ai-assistant" class="nav-link">✧ <span>AI Assistant</span></a>
+                <a href="#reports" class="nav-link">▥ <span>Reports</span></a>
+                <a href="#settings" class="nav-link">⚙ <span>Settings</span></a>
+            </nav>
+
+            <div class="sidebar-bottom">
+                <div class="profile">
+                    <div class="avatar">O</div>
+                    <div>
+                        <strong>Business Owner</strong>
+                        <small>Administrator</small>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h1>Dashboard Overview</h1>
+                    <p>Welcome back! Here's your business overview.</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <span class="status-indicator">● System Online</span>
+                    <button class="notification-btn" aria-label="Notifications">♧</button>
+                </div>
+            </header>
+
+            <!-- DASHBOARD -->
+            <section id="dashboard" class="page-section">
+
+                <div class="welcome-banner">
+                    <div>
+                        <span class="banner-tag">YOUR AI BUSINESS COPILOT</span>
+                        <h2>Run your business smarter with AI.</h2>
+                        <p>Manage inventory, customers, quotations and daily operations from one place.</p>
+                    </div>
+                    <div class="banner-icon">✧</div>
+                </div>
+
+                <!-- STATISTICS -->
+                <div class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-heading">
+                            <span>Total Products</span>
+                            <span class="stat-icon">▣</span>
+                        </div>
+                        <h2 id="total-products">--</h2>
+                        <p>Products in your catalogue</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">
+                            <span>Total Customers</span>
+                            <span class="stat-icon">♙</span>
+                        </div>
+                        <h2 id="total-customers">--</h2>
+                        <p>Registered customers</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">
+                            <span>Pending Enquiries</span>
+                            <span class="stat-icon">✉</span>
+                        </div>
+                        <h2 id="pending-enquiries">--</h2>
+                        <p>Enquiries awaiting action</p>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-heading">
+                            <span>Pending Approvals</span>
+                            <span class="stat-icon">✓</span>
+                        </div>
+                        <h2 id="pending-approvals">--</h2>
+                        <p>Actions requiring your approval</p>
+                    </div>
+
+                </div>
+
+                <!-- MAIN DASHBOARD GRID -->
+                <div class="dashboard-grid">
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Recent Activity</h3>
+                                <p>Your latest business operations</p>
+                            </div>
+                            <button class="text-button">View All</button>
+                        </div>
+
+                        <div id="recent-activity" class="empty-state">
+                            <div class="empty-icon">▤</div>
+                            <h4>No activity available</h4>
+                            <p>Recent business activities will appear here.</p>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <div class="panel-header">
+                            <div>
+                                <h3>Inventory Alerts</h3>
+                                <p>Products that need attention</p>
+                            </div>
+                        </div>
+
+                        <div id="inventory-alerts" class="empty-state">
+                            <div class="empty-icon">◫</div>
+                            <h4>No alerts available</h4>
+                            <p>Low-stock alerts will appear here.</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- QUICK ACTIONS -->
+                <div class="panel quick-actions-panel">
+                    <div class="panel-header">
+                        <div>
+                            <h3>Quick Actions</h3>
+                            <p>Access your frequently used tools</p>
+                        </div>
+                    </div>
+
+                    <div class="quick-actions">
+                        <button class="action-card" data-section="products">
+                            <span>▣</span>
+                            <strong>Manage Products</strong>
+                            <small>View your catalogue</small>
+                        </button>
+
+                        <button class="action-card" data-section="customers">
+                            <span>♙</span>
+                            <strong>Add Customer</strong>
+                            <small>Manage customer details</small>
+                        </button>
+
+                        <button class="action-card" data-section="quotations">
+                            <span>▤</span>
+                            <strong>Create Quotation</strong>
+                            <small>Prepare customer quotations</small>
+                        </button>
+
+                        <button class="action-card" data-section="ai-assistant">
+                            <span>✧</span>
+                            <strong>Ask AI Assistant</strong>
+                            <small>Get business assistance</small>
+                        </button>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- PRODUCTS MANAGEMENT -->
+            <section id="products" class="page-section module-section">
+
+                <div class="module-header">
+                    <div>
+                        <h2>Product Management</h2>
+                        <p>Manage your electrical and hardware product catalogue.</p>
+                    </div>
+
+                    <button class="primary-btn" id="add-product-btn">
+                        + Add New Product
+                    </button>
+                </div>
+
+                <!-- PRODUCT SUMMARY -->
+                <div class="product-summary-grid">
+
+                    <div class="product-summary-card">
+                        <span>Total Products</span>
+                        <h3 id="product-count">--</h3>
+                    </div>
+
+                    <div class="product-summary-card">
+                        <span>Categories</span>
+                        <h3 id="category-count">--</h3>
+                    </div>
+
+                    <div class="product-summary-card">
+                        <span>Low Stock Items</span>
+                        <h3 id="low-stock-count">--</h3>
+                    </div>
+
+                </div>
+
+                <!-- SEARCH AND FILTER -->
+                <div class="product-toolbar">
+
+                    <input
+                        type="search"
+                        id="product-search"
+                        placeholder="Search products by name or SKU..."
+                    >
+
+                    <select id="product-category-filter">
+                        <option value="">All Categories</option>
+                    </select>
+
+                </div>
+
+                <!-- PRODUCT TABLE -->
+                <div class="table-container">
+
+                    <table class="data-table">
+
+                        <thead>
+                            <tr>
+                                <th>Product Name</th>
+                                <th>SKU</th>
+                                <th>Category</th>
+                                <th>Unit Price</th>
+                                <th>Available Stock</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="products-table-body">
+                            <tr>
+                                <td colspan="7" class="table-empty">
+                                    Product data will appear here after backend integration.
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="product-note">
+                    <strong>Inventory accuracy:</strong>
+                    Product prices and stock quantities will be retrieved from
+                    the connected business database.
+                </div>
+
+            </section>
+
+            <!-- INVENTORY -->
+            <section id="inventory" class="page-section module-section">
+                <h2>Inventory Management</h2>
+                <p>Monitor stock levels and inventory movements.</p>
+            </section>
+
+            <!-- CUSTOMERS -->
+            <section id="customers" class="page-section module-section">
+                <h2>Customers</h2>
+                <p>Manage customer information and relationships.</p>
+            </section>
+
+            <!-- ENQUIRIES -->
+            <section id="enquiries" class="page-section module-section">
+                <h2>Customer Enquiries</h2>
+                <p>Track and process customer enquiries.</p>
+            </section>
+
+            <!-- QUOTATIONS -->
+            <section id="quotations" class="page-section module-section">
+                <h2>Quotations</h2>
+                <p>Create and manage customer quotations.</p>
+            </section>
+
+            <!-- ORDERS -->
+            <section id="orders" class="page-section module-section">
+                <h2>Orders</h2>
+                <p>Track customer orders and fulfilment.</p>
+            </section>
+
+            <!-- PAYMENTS -->
+            <section id="payments" class="page-section module-section">
+                <h2>Payments</h2>
+                <p>Monitor payments and outstanding balances.</p>
+            </section>
+
+            <!-- OWNER APPROVALS -->
+            <section id="approvals" class="page-section module-section">
+                <h2>Owner Approval Centre</h2>
+                <p>Review and approve important business actions.</p>
+            </section>
+
+            <!-- AI ASSISTANT -->
+            <section id="ai-assistant" class="page-section module-section">
+                <h2>AI Business Assistant</h2>
+                <p>Your intelligent operations copilot.</p>
+            </section>
+
+            <!-- REPORTS -->
+            <section id="reports" class="page-section module-section">
+                <h2>Reports</h2>
+                <p>Review business performance and reports.</p>
+            </section>
+
+            <!-- SETTINGS -->
+            <section id="settings" class="page-section module-section">
+                <h2>Settings</h2>
+                <p>Configure your business workspace.</p>
+            </section>
+
+            <footer class="footer">
+                BusinessPilot AI © 2026 | Intelligent Business Operations
+            </footer>
+
+        </main>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+<!-- ADD PRODUCT MODAL -->
+<div class="modal-overlay" id="product-modal" style="display: none;">
+    <div class="product-modal">
+
+        <div class="modal-header">
+            <div>
+                <h2>Add New Product</h2>
+                <p>Enter the product information below.</p>
+            </div>
+            <button type="button" class="modal-close" id="close-product-modal">&times;</button>
+        </div>
+
+        <form id="product-form">
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="product-name">Product Name *</label>
+                    <input type="text" id="product-name" required
+                           placeholder="Example: LED Bulb">
+                </div>
+
+                <div class="form-group">
+                    <label for="product-sku">SKU / Product Code *</label>
+                    <input type="text" id="product-sku" required
+                           placeholder="Example: LED001">
+                </div>
+
+                <div class="form-group">
+                    <label for="product-category">Category *</label>
+                    <input type="text" id="product-category" required
+                           placeholder="Example: Lighting">
+                </div>
+
+                <div class="form-group">
+                    <label for="product-price">Unit Price (₹) *</label>
+                    <input type="number" id="product-price" min="0.01"
+                           step="0.01" required placeholder="Example: 120">
+                </div>
+
+                <div class="form-group">
+                    <label for="product-stock">Available Stock *</label>
+                    <input type="number" id="product-stock" min="0"
+                           step="1" required placeholder="Example: 50">
+                </div>
+
+                <div class="form-group">
+                    <label for="product-unit">Unit</label>
+                    <select id="product-unit">
+                        <option value="Piece">Piece</option>
+                        <option value="Box">Box</option>
+                        <option value="Packet">Packet</option>
+                        <option value="Meter">Meter</option>
+                        <option value="Kg">Kg</option>
+                        <option value="Set">Set</option>
+                    </select>
+                </div>
+            </div>
+
+            <p id="product-form-message" class="form-message"></p>
+
+            <div class="modal-actions">
+                <button type="button" class="secondary-btn"
+                        id="cancel-product-btn">Cancel</button>
+
+                <button type="submit" class="primary-btn">
+                    Save Product
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+</body>
+</html>
