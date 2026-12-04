@@ -15,12 +15,23 @@ api_key = os.getenv("GEMINI_API_KEY")
 if not api_key:
     raise ValueError("Gemini API key not found in .env file")
 
-
 # ==================================
 # CONNECT TO GEMINI AI
 # ==================================
 
 client = genai.Client(api_key=api_key)
+
+
+# ==================================
+# COMMON JSON CLEANER
+# ==================================
+
+def clean_json_response(response):
+
+    cleaned = response.replace("```json", "")
+    cleaned = cleaned.replace("```", "").strip()
+
+    return json.loads(cleaned)
 
 
 # ==================================
@@ -30,6 +41,7 @@ client = genai.Client(api_key=api_key)
 def ask_gemini(message):
 
     try:
+
         response = client.models.generate_content(
             model="gemini-3.5-flash-lite",
             contents=message
@@ -38,7 +50,9 @@ def ask_gemini(message):
         return response.text
 
     except Exception as error:
+
         print("Gemini API Error:", error)
+
         return None
 
 
@@ -49,7 +63,8 @@ def ask_gemini(message):
 def understand_customer_message(message):
 
     prompt = f"""
-    You are an AI assistant for an electrical and general hardware shop.
+    You are an AI assistant for an electrical
+    and general hardware shop.
 
     Understand the customer's message.
 
@@ -64,23 +79,46 @@ def understand_customer_message(message):
     - general_enquiry
     - order_request
 
-    Return valid JSON only.
+    IMPORTANT RULES:
 
-    Do not invent products or quantities.
-    If quantity is not mentioned, return null.
+    - If the customer asks for a price without quantity,
+      return quantity as null.
+    - Never invent a quantity.
+    - Identify product names accurately.
+    - Return valid JSON only.
 
-    Example:
+    Example 1:
 
     {{
         "intent": "price_enquiry",
         "products": [
             {{
+                "product_name": "LED",
+                "quantity": null
+            }}
+        ]
+    }}
+
+    Example 2:
+
+    {{
+        "intent": "order_request",
+        "products": [
+            {{
                 "product_name": "LED Bulb",
                 "quantity": 10
-            }},
+            }}
+        ]
+    }}
+
+    Example 3:
+
+    {{
+        "intent": "product_availability",
+        "products": [
             {{
-                "product_name": "Ceiling Fan",
-                "quantity": 2
+                "product_name": "LED Bulb",
+                "quantity": null
             }}
         ]
     }}
@@ -96,17 +134,12 @@ def understand_customer_message(message):
 
     try:
 
-        cleaned_response = response.replace(
-            "```json", ""
-        ).replace("```", "").strip()
+        return clean_json_response(response)
 
-        result = json.loads(cleaned_response)
+    except Exception as error:
 
-        return result
-
-    except json.JSONDecodeError:
-
-        print("AI returned invalid JSON:", response)
+        print("AI JSON Error:", error)
+        print("AI Response:", response)
 
         return None
 
@@ -115,7 +148,7 @@ def understand_customer_message(message):
 # FUNCTION 3: SEARCH PRODUCTS IN MYSQL
 # ==================================
 
-def search_products_in_database(products):
+def search_products_in_database(products, intent="general_enquiry"):
 
     connection = get_db_connection()
 
@@ -133,30 +166,41 @@ def search_products_in_database(products):
             product_name = item.get("product_name")
             quantity = item.get("quantity")
 
-            # Validate product name
-
             if not product_name:
+
                 results.append({
                     "error": "Product name is required"
                 })
-                continue
-
-            # Validate quantity
-
-            if (
-                not isinstance(quantity, (int, float))
-                or isinstance(quantity, bool)
-                or quantity <= 0
-            ):
-
-                results.append({
-                    "requested_product": product_name,
-                    "error": "Valid product quantity is required"
-                })
 
                 continue
 
-            # Search product in MySQL
+            # Quantity is compulsory only for orders.
+
+            if intent == "order_request":
+
+                if (
+                    not isinstance(quantity, (int, float))
+                    or isinstance(quantity, bool)
+                    or quantity <= 0
+                ):
+
+                    results.append({
+                        "requested_product": product_name,
+                        "error": "Please specify a valid quantity."
+                    })
+
+                    continue
+
+            # For price enquiries, use one unit
+            # when quantity has not been specified.
+
+            effective_quantity = quantity
+
+            if effective_quantity is None:
+
+                effective_quantity = 1
+
+            # Search exact product name first.
 
             cursor.execute("""
                 SELECT
@@ -168,49 +212,93 @@ def search_products_in_database(products):
                     minimum_stock,
                     unit
                 FROM products
-                WHERE product_name LIKE %s
-            """, (f"%{product_name.rstrip('sS')}%",))
+                WHERE LOWER(product_name) = LOWER(%s)
+                LIMIT 1
+            """, (product_name,))
 
             product = cursor.fetchone()
 
-            if product:
+            # If exact match is unavailable,
+            # search using partial product name.
 
-                price = float(product["selling_price"])
-                stock = float(product["stock_quantity"])
+            if not product:
 
-                subtotal = price * quantity
+                cursor.execute("""
+                    SELECT
+                        product_id,
+                        product_name,
+                        brand,
+                        selling_price,
+                        stock_quantity,
+                        minimum_stock,
+                        unit
+                    FROM products
+                    WHERE product_name LIKE %s
+                    ORDER BY
+                        CASE
+                            WHEN LOWER(product_name) LIKE LOWER(%s)
+                            THEN 0
+                            ELSE 1
+                        END
+                    LIMIT 1
+                """, (
+                    f"%{product_name}%",
+                    f"{product_name}%"
+                ))
+
+                product = cursor.fetchone()
+
+            if not product:
 
                 results.append({
-
                     "requested_product": product_name,
-
-                    "product_id": product["product_id"],
-
-                    "product_name": product["product_name"],
-
-                    "brand": product["brand"],
-
-                    "quantity": quantity,
-
-                    "selling_price": price,
-
-                    "available_stock": stock,
-
-                    "stock_available": stock >= quantity,
-
-                    "subtotal": round(subtotal, 2)
-
-                })
-
-            else:
-
-                results.append({
-
-                    "requested_product": product_name,
-
                     "error": "Product not found in database"
-
                 })
+
+                continue
+
+            price = float(product["selling_price"])
+            stock = float(product["stock_quantity"])
+
+            # For price enquiries without quantity,
+            # show the price of one unit.
+
+            subtotal = round(
+                price * effective_quantity,
+                2
+            )
+
+            stock_available = stock > 0
+
+            if quantity is not None:
+
+                stock_available = (
+                    stock >= float(quantity)
+                )
+
+            results.append({
+
+                "requested_product": product_name,
+
+                "product_id": product["product_id"],
+
+                "product_name": product["product_name"],
+
+                "brand": product["brand"],
+
+                "quantity": quantity,
+
+                "selling_price": price,
+
+                "available_stock": stock,
+
+                "unit": product["unit"],
+
+                "stock_available": stock_available,
+
+                "subtotal": subtotal
+
+            })
 
         return results
 
@@ -223,17 +311,104 @@ def search_products_in_database(products):
     finally:
 
         cursor.close()
-
         connection.close()
 
 
 # ==================================
-# FUNCTION 4: PROCESS CUSTOMER ENQUIRY
+# FUNCTION 4: CREATE READABLE RESPONSE
+# ==================================
+
+def create_enquiry_message(intent, products, total_amount):
+
+    messages = []
+
+    for product in products:
+
+        if "error" in product:
+
+            messages.append(
+                f"{product.get('requested_product', 'Product')}: "
+                f"{product['error']}"
+            )
+
+            continue
+
+        name = product["product_name"]
+
+        price = product["selling_price"]
+
+        stock = product["available_stock"]
+
+        unit = product.get("unit") or "unit"
+
+        if intent == "price_enquiry":
+
+            messages.append(
+                f"{name} costs ₹{price:.2f} per {unit}. "
+                f"Available stock: {stock:g} {unit}."
+            )
+
+        elif intent == "product_availability":
+
+            if stock > 0:
+
+                messages.append(
+                    f"Yes! {name} is available. "
+                    f"Current stock: {stock:g} {unit}."
+                )
+
+            else:
+
+                messages.append(
+                    f"Sorry, {name} is currently out of stock."
+                )
+
+        elif intent == "order_request":
+
+            if product["stock_available"]:
+
+                messages.append(
+                    f"{product.get('quantity')} {unit} of "
+                    f"{name} are available. "
+                    f"Subtotal: ₹{product['subtotal']:.2f}."
+                )
+
+            else:
+
+                messages.append(
+                    f"Insufficient stock for {name}. "
+                    f"Available stock: {stock:g} {unit}."
+                )
+
+        else:
+
+            messages.append(
+                f"{name}: ₹{price:.2f} per {unit}. "
+                f"Available stock: {stock:g} {unit}."
+            )
+
+    if not messages:
+
+        return "I couldn't identify any products."
+
+    response = "\n".join(messages)
+
+    if intent == "order_request":
+
+        response += (
+            f"\nTotal amount: ₹{total_amount:.2f}"
+        )
+
+    return response
+
+
+# ==================================
+# FUNCTION 5: PROCESS CUSTOMER ENQUIRY
 # ==================================
 
 def process_customer_enquiry(message):
 
-    # Step 1: Understand customer message using Gemini
+    # Step 1: Understand customer message.
 
     ai_result = understand_customer_message(message)
 
@@ -243,20 +418,26 @@ def process_customer_enquiry(message):
             "error": "Could not understand customer message"
         }
 
-    # Step 2: Extract products
+    intent = ai_result.get(
+        "intent",
+        "general_enquiry"
+    )
 
     products = ai_result.get("products", [])
 
     if not products:
 
         return {
-            "intent": ai_result.get("intent"),
-            "message": "No products identified"
+            "intent": intent,
+            "message": "No products identified."
         }
 
-    # Step 3: Search products in MySQL
+    # Step 2: Search products in MySQL.
 
-    database_results = search_products_in_database(products)
+    database_results = search_products_in_database(
+        products,
+        intent
+    )
 
     if database_results is None:
 
@@ -264,7 +445,7 @@ def process_customer_enquiry(message):
             "error": "Database search failed"
         }
 
-    # Step 4: Calculate total amount
+    # Step 3: Calculate total.
 
     total_amount = 0
 
@@ -278,17 +459,29 @@ def process_customer_enquiry(message):
 
             continue
 
-        total_amount += item["subtotal"]
+        if intent == "order_request":
 
-        if not item["stock_available"]:
+            total_amount += item["subtotal"]
 
-            all_products_available = False
+            if not item["stock_available"]:
 
-    # Step 5: Return complete result
+                all_products_available = False
+
+    # Step 4: Generate readable response.
+
+    readable_message = create_enquiry_message(
+        intent,
+        database_results,
+        total_amount
+    )
+
+    # Step 5: Return structured result.
 
     return {
 
-        "intent": ai_result.get("intent"),
+        "intent": intent,
+
+        "message": readable_message,
 
         "products": database_results,
 
@@ -297,8 +490,10 @@ def process_customer_enquiry(message):
         "all_products_available": all_products_available
 
     }
+
+
 # ==================================
-# AI LOW-STOCK RESTOCKING RECOMMENDATION
+# FUNCTION 6: AI LOW-STOCK RESTOCKING
 # ==================================
 
 def generate_restock_recommendations():
@@ -306,6 +501,7 @@ def generate_restock_recommendations():
     connection = get_db_connection()
 
     if not connection:
+
         return {
             "error": "Database connection failed"
         }
@@ -314,7 +510,6 @@ def generate_restock_recommendations():
 
     try:
 
-        # Get low-stock products
         cursor.execute("""
             SELECT
                 product_id,
@@ -330,23 +525,34 @@ def generate_restock_recommendations():
         products = cursor.fetchall()
 
         if not products:
+
             return {
                 "message": "All products have sufficient stock",
                 "recommendations": []
             }
 
-        # Prepare inventory data for Gemini
         inventory_data = []
 
         for product in products:
 
             inventory_data.append({
+
                 "product_id": product["product_id"],
+
                 "product_name": product["product_name"],
+
                 "brand": product["brand"],
-                "current_stock": float(product["stock_quantity"]),
-                "minimum_stock": float(product["minimum_stock"]),
+
+                "current_stock": float(
+                    product["stock_quantity"]
+                ),
+
+                "minimum_stock": float(
+                    product["minimum_stock"]
+                ),
+
                 "unit": product["unit"]
+
             })
 
         prompt = f"""
@@ -370,6 +576,7 @@ def generate_restock_recommendations():
         Return valid JSON only.
 
         Format:
+
         {{
             "recommendations": [
                 {{
@@ -389,17 +596,12 @@ def generate_restock_recommendations():
         ai_response = ask_gemini(prompt)
 
         if not ai_response:
+
             return {
                 "error": "Gemini AI response failed"
             }
 
-        cleaned_response = ai_response.replace(
-            "```json", ""
-        ).replace("```", "").strip()
-
-        result = json.loads(cleaned_response)
-
-        return result
+        return clean_json_response(ai_response)
 
     except Exception as error:
 
@@ -413,19 +615,20 @@ def generate_restock_recommendations():
 
         cursor.close()
         connection.close()
-        # ==================================
-# AI CUSTOMER REPLY GENERATION
+
+
+# ==================================
+# FUNCTION 7: AI CUSTOMER REPLY
 # ==================================
 
 def generate_customer_reply(message):
 
-    # Step 1: Analyze customer enquiry
     result = process_customer_enquiry(message)
 
     if "error" in result:
+
         return result
 
-    # Step 2: Prepare accurate database information
     prompt = f"""
     You are a helpful assistant for an electrical
     and hardware shop.
@@ -433,6 +636,7 @@ def generate_customer_reply(message):
     Generate a polite and simple reply to the customer.
 
     Use ONLY the product information provided below.
+
     Do not invent prices, stock quantities or products.
 
     If a product is unavailable or insufficient in stock,
@@ -447,15 +651,18 @@ def generate_customer_reply(message):
     Write a short, friendly customer response.
     """
 
-    # Step 3: Generate reply using Gemini
     response = ask_gemini(prompt)
 
     if not response:
+
         return {
             "error": "Could not generate customer reply"
         }
 
     return {
+
         "customer_reply": response,
+
         "enquiry_details": result
+
     }
