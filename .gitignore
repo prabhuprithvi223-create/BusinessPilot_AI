@@ -7,3 +7,6 @@ __pycache__/
 run_businesspilot_backend.bat
 
 a39e88a (Update gitignore rules)
+
+# Local Netlify folder
+.netlify
