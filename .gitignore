@@ -3,4 +3,7 @@ venv/
 __pycache__/
 *.pyc
 .env
+
 run_businesspilot_backend.bat
+
+a39e88a (Update gitignore rules)
