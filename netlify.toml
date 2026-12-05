@@ -1,0 +1,5 @@
+# BusinessPilot AI frontend is a static site (plain HTML, CSS and vanilla JS).
+# There is no build step; Netlify publishes the frontend folder as-is.
+[build]
+  publish = "frontend"
+  command = ""
